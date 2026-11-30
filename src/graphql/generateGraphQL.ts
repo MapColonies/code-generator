@@ -334,7 +334,7 @@ const importEnums = (targetFile: SourceFile, skipEnumRegistration: string[]): vo
   const allImports = importManager.getImports();
   const skipRegistrationFor = new Set(skipEnumRegistration);
   for (const key of Object.keys(allImports)) {
-    allImports[key]?.forEach((module) => {
+    allImports[key]?.forEach((module: string) => {
       if (skipRegistrationFor.has(module)) {
         return;
       }

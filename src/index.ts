@@ -14,12 +14,12 @@ parser.add_argument('-gt', '--generateTask');
 parser.add_argument('-ormd', '--ORMDecorators');
 parser.add_argument('-uns', '--useNamingStrategy');
 
-const args = parser.parse_args() as Record<string, string>;
-const targetFilePath: string = args['targetFile'];
-const projectName: Projects = args['project'] as Projects;
-const generateTask: Tasks = args['generateTask'] as Tasks;
-const ORMDecorators: string = args['ORMDecorators'];
-const useNamingStrategyArgs: string = args['useNamingStrategy'];
+const args = parser.parse_args() as Record<string, string | undefined>;
+const targetFilePath = args['targetFile'];
+const projectName = args['project'];
+const generateTask = args['generateTask'];
+const ORMDecorators = args['ORMDecorators'];
+const useNamingStrategyArgs = args['useNamingStrategy'];
 const decorators: string[] = ORMDecorators ? ORMDecorators.split(',').map((decorator) => decorator.trim()) : [];
 const useNamingStrategy: string[] = useNamingStrategyArgs ? useNamingStrategyArgs.split(',').map((arg) => arg.trim()) : [];
 
@@ -50,7 +50,7 @@ const validateCliArgs = (): void => {
 const main = async (): Promise<void> => {
   try {
     validateCliArgs();
-    await Generator.runOrDie(projectName, generateTask, targetFilePath, decorators, useNamingStrategy);
+    await Generator.runOrDie(projectName as Projects, generateTask as Tasks, targetFilePath as string, decorators, useNamingStrategy);
   } catch (error) {
     console.log(error);
     process.exit(1);
