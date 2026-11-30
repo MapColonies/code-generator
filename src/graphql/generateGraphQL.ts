@@ -1,6 +1,6 @@
 import { IPropGraphQLMapping, getGraphQLClassMapping, IDescribeTsType, PropertiesTypes, TsTypes } from '@map-colonies/mc-model-types';
 import { ClassDeclaration, Project, Scope, SourceFile, VariableDeclarationKind } from 'ts-morph';
-import Generator from '../generator';
+import Generator, { GenerateOptions } from '../generator';
 import { Projects, Tasks } from '../models/enums';
 import { ImportManager } from '../utills/importManager';
 
@@ -9,7 +9,12 @@ const DISABLE_LINT_RULES = '/* eslint-disable import/exports-last, @typescript-e
 const NOT_FOUND = -1;
 let importManager: ImportManager;
 
-const generateGraphQL = async (targetFilePath: string): Promise<void> => {
+interface IGenerateGraphQLOptions {
+  skipResolvers?: boolean;
+  skipEnumRegistration?: string[];
+}
+
+const generateGraphQL = async (targetFilePath: string, options?: IGenerateGraphQLOptions): Promise<void> => {
   importManager = new ImportManager();
   const graphQLClasses = getGraphQLClassMapping();
   const project = new Project();
@@ -30,9 +35,16 @@ const generateGraphQL = async (targetFilePath: string): Promise<void> => {
     });
   };
 
+  const skipResolvers = options?.skipResolvers === true;
+
   targetFile.insertStatements(0, AUTO_GENERATED_COMMENT + '\n' + DISABLE_LINT_RULES);
-  targetFile.addImportDeclaration({
-    namedImports: ['InputType', 'ObjectType', 'Field', 'Resolver', 'registerEnumType', 'createUnionType'],
+  const typeGraphQLBaseImports = ['InputType', 'ObjectType', 'Field'];
+  if (!skipResolvers) {
+    typeGraphQLBaseImports.push('Resolver');
+  }
+  typeGraphQLBaseImports.push('registerEnumType', 'createUnionType');
+  const typeGraphQLImportDeclaration = targetFile.addImportDeclaration({
+    namedImports: typeGraphQLBaseImports,
     moduleSpecifier: 'type-graphql',
   });
 
@@ -74,21 +86,25 @@ const generateGraphQL = async (targetFilePath: string): Promise<void> => {
   });
   //#endregion
 
+  importManager.getTypeGraphQLImports().forEach((name) => typeGraphQLImportDeclaration.addNamedImport(name));
+
   //#region Generate resolver classes
-  graphQLClasses.forEach((graphQLClass) => {
-    // A class with no ObjectType has nothing for a resolver to resolve fields on.
-    if (graphQLClass.skipObjectType === true) {
-      return;
-    }
-    const classDeclaration = targetFile.addClass({
-      name: `${graphQLClass.name}Resolver`,
-      isExported: true,
+  if (!skipResolvers) {
+    graphQLClasses.forEach((graphQLClass) => {
+      // A class with no ObjectType has nothing for a resolver to resolve fields on.
+      if (graphQLClass.skipObjectType === true) {
+        return;
+      }
+      const classDeclaration = targetFile.addClass({
+        name: `${graphQLClass.name}Resolver`,
+        isExported: true,
+      });
+      classDeclaration.addDecorator({
+        name: 'Resolver',
+        arguments: [graphQLClass.name],
+      });
     });
-    classDeclaration.addDecorator({
-      name: 'Resolver',
-      arguments: [graphQLClass.name],
-    });
-  });
+  }
   //#endregion
 
   //#region TODO: Generate partial update class if needed, but go over dynamic classes rathere than explicit ones
@@ -158,7 +174,7 @@ const generateGraphQL = async (targetFilePath: string): Promise<void> => {
   //   });
   //#endregion
 
-  importEnums(targetFile);
+  importEnums(targetFile, options?.skipEnumRegistration ?? []);
   importManager.generateExternalImports(targetFile);
   await targetFile.save();
 };
@@ -298,6 +314,10 @@ const parseOptions = (field: IPropGraphQLMapping, targetFile: SourceFile, graphQ
       break;
 
     case PropertiesTypes.PRIMITIVE:
+      if (field.mappingType.graphqlScalar !== undefined) {
+        importManager.addTypeGraphQLImport(field.mappingType.graphqlScalar);
+        returnType = `(type) => ${field.mappingType.graphqlScalar}`;
+      }
       break;
   }
 
@@ -309,11 +329,15 @@ const parseOptions = (field: IPropGraphQLMapping, targetFile: SourceFile, graphQ
 };
 /* eslint-enable @typescript-eslint/naming-convention */
 
-const importEnums = (targetFile: SourceFile): void => {
+const importEnums = (targetFile: SourceFile, skipEnumRegistration: string[]): void => {
   importManager.generateImports(targetFile);
   const allImports = importManager.getImports();
+  const skipRegistrationFor = new Set(skipEnumRegistration);
   for (const key of Object.keys(allImports)) {
     allImports[key]?.forEach((module) => {
+      if (skipRegistrationFor.has(module)) {
+        return;
+      }
       const registerEnums = `registerEnumType(${module}, {name: "${module}"})`;
       targetFile.addVariableStatement({
         declarationKind: VariableDeclarationKind.Const,
@@ -328,8 +352,15 @@ const importEnums = (targetFile: SourceFile): void => {
   }
 };
 
-const generateGraphQLRaster = async (output: string): Promise<void> => {
-  await generateGraphQL(output);
+const generateGraphQLRaster = async (
+  output: string,
+  _ORMDecorators?: string[],
+  _useNamingStrategy?: string[],
+  options?: GenerateOptions
+): Promise<void> => {
+  await generateGraphQL(output, options as IGenerateGraphQLOptions | undefined);
 };
 
 Generator.register(Projects.RASTER, Tasks.GRAPHQL, generateGraphQLRaster);
+export type { IGenerateGraphQLOptions };
+export { generateGraphQL };

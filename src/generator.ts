@@ -1,6 +1,11 @@
 import { Projects, Tasks } from './models/enums';
 
-declare type FunctionDict = Record<string, ((target: string, ORMDecorators: string[], useNamingStrategy: string[]) => Promise<void>) | undefined>;
+type GenerateOptions = Record<string, unknown>;
+
+declare type FunctionDict = Record<
+  string,
+  ((target: string, ORMDecorators: string[], useNamingStrategy: string[], options?: GenerateOptions) => Promise<void>) | undefined
+>;
 declare type ActionDict = Record<string, FunctionDict | undefined>;
 class Generator {
   private static instance?: Generator;
@@ -16,7 +21,7 @@ class Generator {
   public register(
     project: Projects,
     task: Tasks,
-    func: (target: string, ORMDecorators: string[], useNamingStrategy: string[]) => Promise<void>
+    func: (target: string, ORMDecorators: string[], useNamingStrategy: string[], options?: GenerateOptions) => Promise<void>
   ): void {
     if (this.dict[project] === undefined) {
       this.dict[project] = {};
@@ -32,7 +37,8 @@ class Generator {
     task: Tasks,
     target: string,
     ORMDecorators: string[] = [],
-    useNamingStrategy: string[] = []
+    useNamingStrategy: string[] = [],
+    options?: GenerateOptions
   ): Promise<void> {
     if (this.dict[project] === undefined) {
       throw new Error(`${project} is not implemented or registered`);
@@ -40,7 +46,8 @@ class Generator {
     if (this.dict[project]?.[task] === undefined) {
       throw new Error(`${project} - ${task} is not implemented or registered`);
     }
-    await this.dict[project]?.[task]?.(target, ORMDecorators, useNamingStrategy);
+    await this.dict[project]?.[task]?.(target, ORMDecorators, useNamingStrategy, options);
   }
 }
 export default Generator.getInstance();
+export type { GenerateOptions };

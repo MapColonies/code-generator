@@ -23,8 +23,33 @@ const useNamingStrategyArgs: string = args['useNamingStrategy'];
 const decorators: string[] = ORMDecorators ? ORMDecorators.split(',').map((decorator) => decorator.trim()) : [];
 const useNamingStrategy: string[] = useNamingStrategyArgs ? useNamingStrategyArgs.split(',').map((arg) => arg.trim()) : [];
 
+const isValidEnumValue = <T extends Record<string, string>>(enumType: T, value: string | undefined): value is T[keyof T] => {
+  return value !== undefined && Object.values(enumType).includes(value);
+};
+
+const validateCliArgs = (): void => {
+  const missingArgs: string[] = [];
+
+  if (targetFilePath === undefined || targetFilePath.trim() === '') {
+    missingArgs.push('--targetFile');
+  }
+
+  if (!isValidEnumValue(Projects, projectName)) {
+    missingArgs.push(`--project (one of: ${Object.values(Projects).join(', ')})`);
+  }
+
+  if (!isValidEnumValue(Tasks, generateTask)) {
+    missingArgs.push(`--generateTask (one of: ${Object.values(Tasks).join(', ')})`);
+  }
+
+  if (missingArgs.length > 0) {
+    throw new Error(`Missing or invalid CLI arguments: ${missingArgs.join('; ')}`);
+  }
+};
+
 const main = async (): Promise<void> => {
   try {
+    validateCliArgs();
     await Generator.runOrDie(projectName, generateTask, targetFilePath, decorators, useNamingStrategy);
   } catch (error) {
     console.log(error);
