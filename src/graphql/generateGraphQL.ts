@@ -314,9 +314,12 @@ const parseOptions = (field: IPropGraphQLMapping, targetFile: SourceFile, graphQ
       break;
 
     case PropertiesTypes.PRIMITIVE:
-      if (field.mappingType.graphqlScalar !== undefined) {
-        importManager.addTypeGraphQLImport(field.mappingType.graphqlScalar);
-        returnType = `(type) => ${field.mappingType.graphqlScalar}`;
+      {
+        const graphqlScalar = (field.mappingType as unknown as Record<string, unknown>)['graphqlScalar'];
+        if (typeof graphqlScalar === 'string') {
+          importManager.addTypeGraphQLImport(graphqlScalar);
+          returnType = `(type) => ${graphqlScalar}`;
+        }
       }
       break;
   }
