@@ -10,7 +10,6 @@ const NOT_FOUND = -1;
 let importManager: ImportManager;
 
 interface IGenerateGraphQLOptions {
-  skipResolvers?: boolean;
   skipEnumRegistration?: string[];
 }
 
@@ -35,14 +34,8 @@ const generateGraphQL = async (targetFilePath: string, options?: IGenerateGraphQ
     });
   };
 
-  const skipResolvers = options?.skipResolvers === true;
-
   targetFile.insertStatements(0, AUTO_GENERATED_COMMENT + '\n' + DISABLE_LINT_RULES);
-  const typeGraphQLBaseImports = ['InputType', 'ObjectType', 'Field'];
-  if (!skipResolvers) {
-    typeGraphQLBaseImports.push('Resolver');
-  }
-  typeGraphQLBaseImports.push('registerEnumType', 'createUnionType');
+  const typeGraphQLBaseImports = ['InputType', 'ObjectType', 'Field', 'Resolver', 'registerEnumType', 'createUnionType'];
   const typeGraphQLImportDeclaration = targetFile.addImportDeclaration({
     namedImports: typeGraphQLBaseImports,
     moduleSpecifier: 'type-graphql',
@@ -89,22 +82,20 @@ const generateGraphQL = async (targetFilePath: string, options?: IGenerateGraphQ
   importManager.getTypeGraphQLImports().forEach((name) => typeGraphQLImportDeclaration.addNamedImport(name));
 
   //#region Generate resolver classes
-  if (!skipResolvers) {
-    graphQLClasses.forEach((graphQLClass) => {
-      // A class with no ObjectType has nothing for a resolver to resolve fields on.
-      if (graphQLClass.skipObjectType === true) {
-        return;
-      }
-      const classDeclaration = targetFile.addClass({
-        name: `${graphQLClass.name}Resolver`,
-        isExported: true,
-      });
-      classDeclaration.addDecorator({
-        name: 'Resolver',
-        arguments: [graphQLClass.name],
-      });
+  graphQLClasses.forEach((graphQLClass) => {
+    // A class with no ObjectType has nothing for a resolver to resolve fields on.
+    if (graphQLClass.skipObjectType === true) {
+      return;
+    }
+    const classDeclaration = targetFile.addClass({
+      name: `${graphQLClass.name}Resolver`,
+      isExported: true,
     });
-  }
+    classDeclaration.addDecorator({
+      name: 'Resolver',
+      arguments: [graphQLClass.name],
+    });
+  });
   //#endregion
 
   //#region TODO: Generate partial update class if needed, but go over dynamic classes rathere than explicit ones

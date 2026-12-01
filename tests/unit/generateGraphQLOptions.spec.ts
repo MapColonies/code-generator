@@ -57,13 +57,7 @@ describe('generateGraphQL options', () => {
     expect(outputFileContent).toMatch(/import \{[^}]*\bInt\b[^}]*\} from "type-graphql"/);
   });
 
-  it('skips resolver generation and the Resolver import when skipResolvers is set', async () => {
-    await generateGraphQL(targetFilePath, { skipResolvers: true });
-
-    expect(outputFileContent).not.toContain('Resolver');
-  });
-
-  it('still generates resolvers by default (skipResolvers unset)', async () => {
+  it('always generates an empty resolver class per ObjectType', async () => {
     await generateGraphQL(targetFilePath);
 
     expect(outputFileContent).toContain('export class MockOptionsResolver');
