@@ -1,6 +1,6 @@
 import { IPropGraphQLMapping, getGraphQLClassMapping, IDescribeTsType, PropertiesTypes, TsTypes } from '@map-colonies/mc-model-types';
 import { ClassDeclaration, Project, Scope, SourceFile, VariableDeclarationKind } from 'ts-morph';
-import Generator, { GenerateOptions } from '../generator';
+import Generator from '../generator';
 import { Projects, Tasks } from '../models/enums';
 import { ImportManager } from '../utills/importManager';
 
@@ -9,11 +9,7 @@ const DISABLE_LINT_RULES = '/* eslint-disable import/exports-last, @typescript-e
 const NOT_FOUND = -1;
 let importManager: ImportManager;
 
-interface IGenerateGraphQLOptions {
-  skipEnumRegistration?: string[];
-}
-
-const generateGraphQL = async (targetFilePath: string, options?: IGenerateGraphQLOptions): Promise<void> => {
+const generateGraphQL = async (targetFilePath: string): Promise<void> => {
   importManager = new ImportManager();
   const graphQLClasses = getGraphQLClassMapping();
   const project = new Project();
@@ -165,7 +161,7 @@ const generateGraphQL = async (targetFilePath: string, options?: IGenerateGraphQ
   //   });
   //#endregion
 
-  importEnums(targetFile, options?.skipEnumRegistration ?? []);
+  importEnums(targetFile);
   importManager.generateExternalImports(targetFile);
   await targetFile.save();
 };
@@ -323,15 +319,11 @@ const parseOptions = (field: IPropGraphQLMapping, targetFile: SourceFile, graphQ
 };
 /* eslint-enable @typescript-eslint/naming-convention */
 
-const importEnums = (targetFile: SourceFile, skipEnumRegistration: string[]): void => {
+const importEnums = (targetFile: SourceFile): void => {
   importManager.generateImports(targetFile);
   const allImports = importManager.getImports();
-  const skipRegistrationFor = new Set(skipEnumRegistration);
   for (const key of Object.keys(allImports)) {
     allImports[key]?.forEach((module: string) => {
-      if (skipRegistrationFor.has(module)) {
-        return;
-      }
       const registerEnums = `registerEnumType(${module}, {name: "${module}"})`;
       targetFile.addVariableStatement({
         declarationKind: VariableDeclarationKind.Const,
@@ -346,15 +338,9 @@ const importEnums = (targetFile: SourceFile, skipEnumRegistration: string[]): vo
   }
 };
 
-const generateGraphQLRaster = async (
-  output: string,
-  _ORMDecorators?: string[],
-  _useNamingStrategy?: string[],
-  options?: GenerateOptions
-): Promise<void> => {
-  await generateGraphQL(output, options as IGenerateGraphQLOptions | undefined);
+const generateGraphQLRaster = async (output: string): Promise<void> => {
+  await generateGraphQL(output);
 };
 
 Generator.register(Projects.RASTER, Tasks.GRAPHQL, generateGraphQLRaster);
-export type { IGenerateGraphQLOptions };
 export { generateGraphQL };

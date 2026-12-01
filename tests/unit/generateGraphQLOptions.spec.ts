@@ -64,16 +64,10 @@ describe('generateGraphQL options', () => {
     expect(outputFileContent).toMatch(/import \{[^}]*\bResolver\b[^}]*\} from "type-graphql"/);
   });
 
-  it('imports but does not register an enum listed in skipEnumRegistration', async () => {
-    await generateGraphQL(targetFilePath, { skipEnumRegistration: ['mockEnum'] });
-
-    expect(outputFileContent).toContain('import { mockEnum } from "mockPackage"');
-    expect(outputFileContent).not.toContain('registerEnumType(mockEnum');
-  });
-
-  it('registers the enum by default (skipEnumRegistration unset)', async () => {
+  it('imports and registers an enum field', async () => {
     await generateGraphQL(targetFilePath);
 
+    expect(outputFileContent).toContain('import { mockEnum } from "mockPackage"');
     expect(outputFileContent).toContain('registerEnumType(mockEnum, {name: "mockEnum"})');
   });
 });
