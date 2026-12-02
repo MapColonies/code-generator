@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.8.1](https://github.com/MapColonies/code-generator/compare/v1.8.0...v1.8.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* graphql scalar ([#26](https://github.com/MapColonies/code-generator/issues/26)) ([e56a837](https://github.com/MapColonies/code-generator/commit/e56a837a84fed144f6a898f3fda4cf74d0029cd4))
+
 ## [1.8.0](https://github.com/MapColonies/code-generator/compare/v1.7.2...v1.8.0) (2026-11-17)
 
 
