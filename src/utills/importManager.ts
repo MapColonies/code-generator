@@ -7,6 +7,9 @@ export class ImportManager {
   // an enum), whereas an external CLASS reference (e.g. `capabilities` -> `CapabilityType`) just needs a
   // plain import statement.
   private readonly externalClassImports: Record<string, Set<string> | undefined> = {};
+  // Separate from both buckets above: a `type-graphql` scalar (e.g. `Int`) is neither an enum to
+  // register nor an externally-referenced class - it's merged into the file's own `type-graphql` import.
+  private readonly typeGraphQLImports = new Set<string>();
 
   public addImport(packageName: string, component: string | string[]): void {
     if (this.allImports[packageName] === undefined) {
@@ -49,5 +52,13 @@ export class ImportManager {
 
   public getImports(): Record<string, Set<string> | undefined> {
     return this.allImports;
+  }
+
+  public addTypeGraphQLImport(component: string): void {
+    this.typeGraphQLImports.add(component);
+  }
+
+  public getTypeGraphQLImports(): Set<string> {
+    return this.typeGraphQLImports;
   }
 }

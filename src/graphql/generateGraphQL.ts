@@ -31,7 +31,7 @@ const generateGraphQL = async (targetFilePath: string): Promise<void> => {
   };
 
   targetFile.insertStatements(0, AUTO_GENERATED_COMMENT + '\n' + DISABLE_LINT_RULES);
-  targetFile.addImportDeclaration({
+  const typeGraphQLImport = targetFile.addImportDeclaration({
     namedImports: ['InputType', 'ObjectType', 'Field', 'Resolver', 'registerEnumType', 'createUnionType'],
     moduleSpecifier: 'type-graphql',
   });
@@ -157,6 +157,8 @@ const generateGraphQL = async (targetFilePath: string): Promise<void> => {
   //     }
   //   });
   //#endregion
+
+  importManager.getTypeGraphQLImports().forEach((namedImport) => typeGraphQLImport.addNamedImport(namedImport));
 
   importEnums(targetFile);
   importManager.generateExternalImports(targetFile);
@@ -298,6 +300,13 @@ const parseOptions = (field: IPropGraphQLMapping, targetFile: SourceFile, graphQ
       break;
 
     case PropertiesTypes.PRIMITIVE:
+      {
+        const graphqlScalar = (field.mappingType as unknown as Record<string, unknown>)['graphqlScalar'];
+        if (typeof graphqlScalar === 'string') {
+          importManager.addTypeGraphQLImport(graphqlScalar);
+          returnType = `(type) => ${graphqlScalar}`;
+        }
+      }
       break;
   }
 
